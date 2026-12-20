@@ -1,14 +1,14 @@
 # Machine Learning Cycle: Predicting Dissolved Inorganic Nutrients in Coastal Waters
 
 **Author:** Jack Pumpuni Frimpong-Manso  
-**Affiliation:** Environmental Data Scientist | Guest Scientist, ZMT Bremen  
+**Affiliation:** Environmental Data Scientist | formerly Guest Scientist, ZMT Bremen  
 **Date:** March 2026  
 
 ---
 
 ## Overview
 
-This project builds a high-accuracy machine learning system that predicts three key dissolved inorganic nutrient concentrations in coastal waters from readily available environmental sensor data. It demonstrates a complete, reproducible ML cycle — from physics-informed data generation through model training, cross-validation, residual analysis, feature importance, and operational artefact export.
+This project builds a high-accuracy machine learning system that predicts three key dissolved inorganic nutrient concentrations in coastal waters from readily available environmental sensor data. It demonstrates a complete, reproducible ML cycle — from physics-informed data generation through model training, cross-validation, residual analysis, feature importance, and operational artefact export. Ensemble models reach R² > 0.96 (on a synthetic, physics-informed dataset; real-data validation pending).
 
 **Why this matters:** Traditional coastal water quality monitoring relies on resource-intensive grab sampling campaigns that are spatially and temporally sparse. A well-validated ML model trained on standard oceanographic variables (temperature, salinity, river discharge, turbidity) can provide continuous, high-frequency nutrient estimates, enabling scalable coastal eutrophication monitoring.
 
@@ -22,7 +22,7 @@ This project builds a high-accuracy machine learning system that predicts three 
 | **DIP** | Dissolved Inorganic Phosphorus — primarily orthophosphate | µmol/L | 0.9866 |
 | **DSi** | Dissolved Silicate — biogenic silica central to diatom growth | µmol/L | 0.9913 |
 
-All three targets substantially exceed the R² ≥ 0.96 accuracy threshold.
+All three targets substantially exceed the R² ≥ 0.96 accuracy threshold (on a synthetic, physics-informed dataset; real-data validation pending).
 
 ---
 
@@ -82,7 +82,7 @@ A synthetic dataset of **4,000 coastal water samples** generated using physics-i
 | DIP | 0.9866 | 0.0296 | 0.0221 | 0.9815 ± 0.0065 | ✓ PASS |
 | DSi | 0.9913 | 0.3821 | 0.2897 | 0.9892 ± 0.0020 | ✓ PASS |
 
-Five-fold cross-validation SD < 0.007 for all targets confirms stable generalisation without overfitting.
+All targets reach R² > 0.96 (on a synthetic, physics-informed dataset; real-data validation pending). Five-fold cross-validation SD < 0.007 for all targets confirms stable generalisation without overfitting.
 
 ### Key Findings
 
@@ -96,33 +96,17 @@ Five-fold cross-validation SD < 0.007 for all targets confirms stable generalisa
 ## Project Structure
 
 ```
-coastal-nutrients-ml/
-│
-├── src/
-│   ├── __init__.py
-│   ├── data_gen.py        # Synthetic dataset generation (physics-informed)
-│   ├── train.py           # Model training, cross-validation, artefact export
-│   ├── evaluate.py        # Evaluation metrics, inference on new data
-│   └── visualise.py       # All 7 report figures as standalone functions
-│
-├── notebooks/
-│   └── coastal_nutrients_ml.ipynb   # Full walkthrough notebook
-│
+Coastal-Water-Quality-Prediction-via-Multi-Output-Machine-Learning/
+├── main.py                # Entry point — runs full pipeline end-to-end
+├── train.py               # Model training, cross-validation, artefact export
+├── evaluate.py            # Evaluation metrics, inference on new data
+├── data_gen.py            # Synthetic dataset generation (physics-informed)
+├── visualise.py           # All 7 report figures as standalone functions
+├── coastal_nutrients_ml.ipynb   # Full walkthrough notebook
+├── requirements.txt       # Python dependencies
+├── Machine Learning_Coastal_Nutrients_Report.pdf   # Project report
+├── __init__.py
 ├── outputs/               # Generated artefacts (created on first run)
-│   ├── nutrient_model.pkl
-│   ├── scaler.pkl
-│   ├── test_predictions.csv
-│   ├── metrics_summary.csv
-│   ├── coastal_nutrient_dataset.csv
-│   └── 01_EDA.png … 07_summary_dashboard.png
-│
-├── .github/
-│   └── workflows/
-│       └── ci.yml         # GitHub Actions: train → evaluate → assert R² ≥ 0.96
-│
-├── main.py                # Single entry point for full pipeline
-├── requirements.txt
-├── .gitignore
 └── README.md
 ```
 
@@ -139,8 +123,8 @@ coastal-nutrients-ml/
 
 ```bash
 # Clone the repository
-git clone https://github.com/<your-username>/coastal-nutrients-ml.git
-cd coastal-nutrients-ml
+git clone https://github.com/pumpuni07/Coastal-Water-Quality-Prediction-via-Multi-Output-Machine-Learning.git
+cd Coastal-Water-Quality-Prediction-via-Multi-Output-Machine-Learning
 
 # Create and activate a virtual environment (recommended)
 python -m venv .venv
@@ -175,22 +159,22 @@ python main.py --n 4000 --output-dir outputs
 
 ```bash
 # Data generation only
-python src/data_gen.py
+python data_gen.py
 
 # Training only
-python src/train.py --n 4000 --output-dir outputs
+python train.py --n 4000 --output-dir outputs
 
 # Evaluation on saved predictions
-python src/evaluate.py --predictions outputs/test_predictions.csv --save-metrics outputs/metrics.csv
+python evaluate.py --predictions outputs/test_predictions.csv --save-metrics outputs/metrics.csv
 
 # Visualisations only
-python src/visualise.py --output-dir outputs
+python visualise.py --output-dir outputs
 ```
 
 ### Jupyter Notebook
 
 ```bash
-jupyter notebook notebooks/coastal_nutrients_ml.ipynb
+jupyter notebook coastal_nutrients_ml.ipynb
 ```
 
 ### Inference on New Data
@@ -198,7 +182,7 @@ jupyter notebook notebooks/coastal_nutrients_ml.ipynb
 To predict nutrients for new observations:
 
 ```python
-from src.evaluate import predict_from_csv
+from evaluate import predict_from_csv
 
 df_predictions = predict_from_csv(
     csv_path="my_new_observations.csv",     # must contain the 12 feature columns
@@ -222,18 +206,6 @@ print(df_predictions[["DIN_pred", "DIP_pred", "DSi_pred"]].head())
 | `05_cross_validation.png` | 5-fold CV R² per target (all folds above 0.96 threshold) |
 | `06_accuracy_curve.png` | % predictions within tolerance curves at 1–20% thresholds |
 | `07_summary_dashboard.png` | Combined metrics table, actual vs predicted, mean feature importance |
-
----
-
-## Continuous Integration
-
-The GitHub Actions workflow (`.github/workflows/ci.yml`) automatically runs on every push to `main` or `develop` and on all pull requests. It:
-
-1. Installs all dependencies
-2. Runs the full training and evaluation pipeline
-3. **Asserts R² ≥ 0.96 for all three targets** — the build fails if any target falls below threshold
-4. Validates that all required output artefacts are present
-5. Uploads outputs as a build artefact (retained for 7 days)
 
 ---
 
@@ -269,7 +241,7 @@ If you use this project in your research or build upon it, please cite as:
 ```
 Frimpong-Manso, J.P. (2026). Machine Learning Cycle: Predicting Dissolved Inorganic
 Nutrients in Coastal Waters. Environmental Data Science Portfolio.
-GitHub: https://github.com/<your-username>/coastal-nutrients-ml
+GitHub: https://github.com/pumpuni07/Coastal-Water-Quality-Prediction-via-Multi-Output-Machine-Learning
 ```
 
 ---
